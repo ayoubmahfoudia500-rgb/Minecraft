@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Craft Pocket</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cloudflare.com"></script>
+</head>
+<body>
+  <div id="main-menu" class="screen active">
+    <div class="panorama-bg"></div>
+    <div class="menu-container">
+      <h1 class="game-logo">CRAFT POCKET</h1>
+      <span class="splash-text">إصدار 5000 بلوكة!</span>
+      <div class="menu-buttons">
+        <button class="mc-btn" onclick="UI.openCreateWorld()">لعب (إنشاء / دخول عالم)</button>
+        <button class="mc-btn" onclick="UI.openMultiplayer()">اللعب عن طريق بلوتوث / ملف مع الأصدقاء</button>
+        <button class="mc-btn" onclick="UI.openSettings()">الإعدادات (Chunks)</button>
+        <button class="mc-btn danger" onclick="UI.exitGame()">خروج</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="create-world-menu" class="screen">
+    <div class="panel-box">
+      <h2>إعدادات العالم (5000 × 5000)</h2>
+      <label>اسم العالم:</label>
+      <input type="text" id="world-name" value="عالمي الجديد" />
+      
+      <label>وضع اللعب:</label>
+      <select id="game-mode">
+        <option value="survival">سرفايفل (Survival - قلوب وجوع)</option>
+        <option value="creative">كرييتف (Creative - طيران وموارد لا نهائية)</option>
+      </select>
+
+      <label>رقم البذرة (Seed):</label>
+      <input type="text" id="world-seed" placeholder="اتركه فارغاً لبذرة عشوائية" />
+
+      <div class="row-btns">
+        <button class="mc-btn" onclick="GameWorld.startNewWorld()">إنشاء عالم جديد</button>
+        <button class="mc-btn" onclick="GameWorld.loadSavedWorld()">تحميل العالم المحفوظ</button>
+      </div>
+      <button class="mc-btn secondary" onclick="UI.showScreen('main-menu')">رجوع</button>
+    </div>
+  </div>
+
+  <div id="multiplayer-menu" class="screen">
+    <div class="panel-box">
+      <h2>اللعب مع الأصدقاء (عبر البلوتوث / ملف دعوة)</h2>
+      <p class="hint">أنشئ ردهة وأرسل ملف الدعوة لصديقك عبر البلوتوث، أو اختر ملف الدعوة الذي أرسله لك.</p>
+      <div class="row-btns">
+        <button class="mc-btn" onclick="Multiplayer.createLobby()">إنشاء ردهة (تصدير ملف دعوة)</button>
+        <label class="mc-btn file-btn">
+          دخول ردهة عن طريق الملف
+          <input type="file" id="invite-file-input" accept=".json,.craft" onchange="Multiplayer.joinLobbyFromFile(event)" hidden />
+        </label>
+      </div>
+      <div id="mp-status" class="status-box">الحالة: غير متصل</div>
+      <textarea id="mp-handshake-box" placeholder="أو الصق رمز الرد/الدعوة هنا لإتمام الربط المباشر..." rows="3"></textarea>
+      <button class="mc-btn" onclick="Multiplayer.confirmConnection()">تأكيد الاتصال وبدء اللعب</button>
+      <button class="mc-btn secondary" onclick="UI.showScreen('main-menu')">رجوع</button>
+    </div>
+  </div>
+
+  <div id="settings-menu" class="screen">
+    <div class="panel-box">
+      <h2>إعدادات اللعبة</h2>
+      <label>مدى الرؤية (Render Distance - Chunks): <span id="chunk-val">3</span></label>
+      <input type="range" id="chunk-slider" min="2" max="8" value="3" oninput="UI.updateChunkSetting(this.value)" />
+      
+      <label>حساسية اللمس:</label>
+      <input type="range" id="sens-slider" min="1" max="10" value="5" oninput="Player.sensitivity = this.value * 0.002" />
+      
+      <button class="mc-btn secondary" onclick="UI.showScreen('main-menu')">حفظ ورجوع</button>
+    </div>
+  </div>
+
+  <div id="game-hud" class="screen">
+    <canvas id="game-canvas"></canvas>
+    
+    <div id="crosshair">+</div>
+
+    <div class="top-bar">
+      <button class="hud-icon-btn" onclick="GameWorld.saveWorld()">💾 حفظ</button>
+      <button class="hud-icon-btn" onclick="UI.togglePause()">⏸ قائمة</button>
+      <span id="coords-display">X: 0 Y: 0 Z: 0</span>
+    </div>
+
+    <div class="touch-left">
+      <div class="dpad">
+        <button class="dpad-btn up" data-key="forward">▲</button>
+        <button class="dpad-btn left" data-key="left">◀</button>
+        <button class="dpad-btn center" id="btn-sneak">◆</button>
+        <button class="dpad-btn right" data-key="right">▶</button>
+        <button class="dpad-btn down" data-key="backward">▼</button>
+      </div>
+    </div>
+
+    <div class="touch-right">
+      <button class="action-btn" id="btn-break">⛏ كسر</button>
+      <button class="action-btn" id="btn-place">🧱 وضع</button>
+      <button class="action-btn jump" id="btn-jump">⬆ قفز</button>
+    </div>
+
+    <div class="bottom-hud">
+      <div id="survival-bars" class="stats-row">
+        <div id="hearts-bar" class="bar-icons"></div>
+        <div id="hunger-bar" class="bar-icons"></div>
+      </div>
+      <div class="xp-container">
+        <div id="xp-fill"></div>
+        <span id="xp-level">0</span>
+      </div>
+      <div class="hotbar-wrapper">
+        <div id="hotbar" class="hotbar"></div>
+        <button class="inv-open-btn" onclick="UI.toggleInventory()">•••</button>
+      </div>
+    </div>
+
+    <div id="inventory-modal" class="modal hidden">
+      <div class="inv-box">
+        <div class="inv-header">
+          <h3>الحقيبة والصناعة (Crafting)</h3>
+          <button class="close-x" onclick="UI.toggleInventory()">✖</button>
+        </div>
+        <div class="crafting-area">
+          <div class="craft-grid" id="craft-grid">
+            <div class="craft-slot" onclick="UI.clearCraftSlot(0)"></div>
+            <div class="craft-slot" onclick="UI.clearCraftSlot(1)"></div>
+            <div class="craft-slot" onclick="UI.clearCraftSlot(2)"></div>
+            <div class="craft-slot" onclick="UI.clearCraftSlot(3)"></div>
+          </div>
+          <span class="arrow">➡</span>
+          <div class="craft-result" id="craft-result" onclick="UI.takeCraftResult()"></div>
+        </div>
+        <h4>كل العناصر المتاحة (اضغط للإضافة للشريط أو الصناعة):</h4>
+        <div id="all-items-grid" class="items-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/textures.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/multiplayer.js"></script>
+</body>
+</html>
