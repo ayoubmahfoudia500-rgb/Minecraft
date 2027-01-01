@@ -1,0 +1,14 @@
+{
+  "name": "craft-pocket",
+  "version": "1.0.0",
+  "description": "Minecraft-like 3D Voxel Game for Android",
+  "main": "www/index.html",
+  "scripts": {
+    "build": "echo 'Ready'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/core": "^6.0.0"
+  }
+}
